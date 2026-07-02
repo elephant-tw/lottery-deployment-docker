@@ -1,0 +1,20 @@
+services:
+  redis: &template
+    image: redis:alpine
+    container_name: redis-dev
+    command: [ "redis-server", "--appendonly", "yes" ]
+    ports:
+      - "16379:6379"
+    restart: unless-stopped
+    networks:
+      - dev
+
+  redis-management:
+    <<: *template
+    container_name: redis-management-dev
+    ports:
+      - "16380:6379"
+
+networks:
+  dev:
+    external: true

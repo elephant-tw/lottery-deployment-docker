@@ -1,0 +1,67 @@
+services:
+  lottery-app: &template
+    image: docker-registry.hyper-capybara.com:5000/lottery-api:latest
+    container_name: lottery-app-qa
+    environment: &environment
+      SPRING_PROFILES_ACTIVE: qa
+      SPRING_PROFILES_INCLUDE: round, report
+      DATABASE_ENDPOINT: lottery.c5a66u240pn9.ap-northeast-1.rds.amazonaws.com:3306
+      DATABASE_USERNAME: user
+      DATABASE_PASSWORD: vpzUNFMftikhE4YdLW8ggFG8Qq6p5YOJ
+      SMTP_USERNAME: capybara.ikemen@gmail.com
+      SMTP_PASSWORD: "jwoj gati snke kjlc"
+      REDIS_HOST: redis-qa
+      REDIS_PORT: 6379
+      BPL_JVM_THREAD_COUNT: "40"
+      BPL_JVM_HEAD_ROOM: "5"
+      THC_PATH: /actuator/health
+      OTEL_TRACES_EXPORTER: none
+      JAVA_TOOL_OPTIONS: >-
+        -XX:+UseContainerSupport
+        -XX:InitialRAMPercentage=25
+        -XX:MaxRAMPercentage=65
+        -XX:+UseG1GC
+        -XX:MaxHeapFreeRatio=40
+        -XX:MinHeapFreeRatio=20
+        -Djava.security.egd=file:/dev/urandom
+    ports:
+      - "26001:8080" # HTTP/1.1
+    restart: unless-stopped
+    logging: &logging
+      options:
+        max-size: "100m"
+        max-file: "3"
+    healthcheck: &healthcheck
+      test: ["CMD", "/workspace/health-check"]
+      start_period: 600s
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy: &deploy
+      resources:
+        limits:
+          memory: 768M
+    user: root
+    networks:
+      - qa
+
+  lottery-management-app:
+    <<: *template
+    image: docker-registry.hyper-capybara.com:5000/lottery-management-api:latest
+    container_name: lottery-management-app-qa
+    environment:
+      <<: *environment
+      REDIS_HOST: redis-management-qa
+    ports:
+      - "26000:8080" # HTTP/1.1
+
+  gaming-app:
+    <<: *template
+    image: docker-registry.hyper-capybara.com:5000/gaming-api:latest
+    container_name: gaming-app-qa
+    ports:
+      - "26002:8080" # HTTP/1.1
+
+networks:
+  qa:
+    external: true

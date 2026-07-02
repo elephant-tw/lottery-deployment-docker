@@ -1,0 +1,41 @@
+services:
+  lottery-frontend: &template
+    image: docker-registry.hyper-capybara.com:5000/lottery-frontend:latest
+    container_name: lottery-frontend-dev
+    environment:
+      HTTP_SERVER: http://host.docker.internal:16001
+    ports:
+      - "16100:80"
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    logging:
+      options:
+        max-size: "100m"
+        max-file: "3"
+    healthcheck: &healthcheck
+      test: [ "CMD-SHELL", "curl -fs http://localhost:80 || exit 1" ]
+      start_period: 30s
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy: &deploy
+      resources:
+        limits:
+          memory: 64M
+    user: root
+    networks:
+      - dev
+
+  lottery-management-frontend:
+    <<: *template
+    image: docker-registry.hyper-capybara.com:5000/lottery-management-frontend:latest
+    container_name: lottery-management-frontend-dev
+    environment:
+      HTTP_SERVER: http://host.docker.internal:16000
+    ports:
+      - "16101:80"
+
+networks:
+  dev:
+    external: true
